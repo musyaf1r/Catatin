@@ -1,64 +1,73 @@
 "use client";
 
+import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { Icon } from "../components/icon";
-
-function Brand() {
-  return <Link className="brand" href="/" aria-label="Catatain, beranda"><span className="brand-mark"><span /></span><span>catatain<span className="brand-period">.</span></span></Link>;
-}
+import { useActionState, useState } from "react";
+import { authenticate } from "../actions";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [message, formAction, pending] = useActionState(authenticate, "");
+  const [isRegister, setIsRegister] = useState(false);
+  const [values, setValues] = useState({ name: "", shopName: "", email: "", password: "" });
+  const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState("");
+  const [info, setInfo] = useState("");
 
-  function submitLogin(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!email.trim() || !password) {
-      setMessage("Isi email dan kata sandi untuk melanjutkan.");
-      return;
-    }
-    setMessage("Login belum terhubung. Catatan demo tetap bisa kamu buka.");
-  }
+  const bind = (key: keyof typeof values) => ({
+    id: key,
+    name: key,
+    required: true,
+    value: values[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setValues({ ...values, [key]: e.target.value }),
+  });
 
   return (
-    <main className="login-shell">
+    <main className="login">
       <section className="login-story">
-        <Brand />
-        <div className="login-story-content">
-          <div className="login-kicker"><span>✦</span> Ruang kecil untuk usahamu</div>
-          <h1>Usaha yang baik<br />dimulai dari <em>dicatat.</em></h1>
+        <Link className="brand" href="/"><span className="brand-mark">C</span>Catatain</Link>
+        <div>
+          <h1>Usaha yang baik dimulai dari dicatat.</h1>
           <p>Tak perlu laporan rumit. Cukup dua angka setiap hari untuk mengenali perjalanan usahamu, sedikit demi sedikit.</p>
-          <div className="login-mantra">Pelan-pelan saja. Yang penting tercatat.</div>
         </div>
-        <div className="login-story-footer">© 2025 Catatain · Teman baik untuk usaha kecil</div>
+        <small>Pelan-pelan saja. Yang penting tercatat.</small>
       </section>
+
       <section className="login-panel">
-        <div className="login-form-wrap">
-          <h2>Selamat datang lagi.</h2>
-          <p className="login-subtitle">Masuk dan lanjutkan cerita usahamu hari ini.</p>
-          <form className="login-form" onSubmit={submitLogin}>
-            <div className="login-field">
-              <label htmlFor="email">Email</label>
-              <div className="login-input-wrap"><Icon name="mail" size={17} /><input id="email" type="email" autoComplete="email" placeholder="nama@email.com" value={email} onChange={(event) => setEmail(event.target.value)} /></div>
-            </div>
-            <div className="login-field">
-              <label htmlFor="password">Kata sandi</label>
-              <div className="login-input-wrap"><Icon name="lock" size={17} /><input id="password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Masukkan kata sandi" value={password} onChange={(event) => setPassword(event.target.value)} /><button className="password-toggle" type="button" aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} onClick={() => setShowPassword((current) => !current)}><Icon name="eye" size={17} /></button></div>
+        <div className="login-box">
+          <h2>{isRegister ? "Buat akun baru." : "Selamat datang lagi."}</h2>
+          <p className="muted">{isRegister ? "Simpan catatan usahamu di akunmu sendiri." : "Masuk dan lanjutkan cerita usahamu hari ini."}</p>
+          <form action={formAction}>
+            <input type="hidden" name="mode" value={isRegister ? "register" : "login"} />
+            {isRegister && (
+              <>
+                <label htmlFor="name">Nama</label>
+                <input {...bind("name")} autoComplete="name" />
+                <label htmlFor="shopName">Nama usaha</label>
+                <input {...bind("shopName")} autoComplete="organization" />
+              </>
+            )}
+            <label htmlFor="email">Email</label>
+            <input {...bind("email")} type="email" autoComplete="email" placeholder="nama@email.com" />
+            <label htmlFor="password">Kata sandi</label>
+            <div className="password">
+              <input {...bind("password")} type={showPassword ? "text" : "password"} minLength={isRegister ? 8 : undefined} autoComplete={isRegister ? "new-password" : "current-password"} />
+              <button type="button" aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} onClick={() => setShowPassword(!showPassword)}>
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
             </div>
             <div className="login-options">
-              <label className="remember-option"><input type="checkbox" /> Ingat saya</label>
-              <button type="button" className="forgot-link" onClick={() => setMessage("Fitur reset kata sandi belum tersedia.")}>Lupa kata sandi?</button>
+              <label><input type="checkbox" name="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Ingat saya</label>
+              {!isRegister && <button type="button" className="link" onClick={() => setInfo("Fitur reset kata sandi belum tersedia.")}>Lupa kata sandi?</button>}
             </div>
-            <button type="submit" className="login-submit">Masuk ke Catatain <span>→</span></button>
+            <button type="submit" className="primary" disabled={pending}>{pending ? "Memproses…" : isRegister ? "Daftar" : "Masuk ke Catatain"}</button>
           </form>
-          {message && <p className="login-message" role="status">{message}</p>}
-          <div className="login-separator">atau</div>
-          <Link className="login-demo" href="/">Lanjutkan ke catatan demo</Link>
-          <p className="signup-prompt">Belum punya akun? <a href="mailto:halo@catatain.id">Hubungi kami</a></p>
-          <Link className="login-return" href="/">← Kembali ke beranda</Link>
+          <p className="notice" role="status">{message || info}</p>
+          <Link className="secondary" href="/">Kembali ke beranda</Link>
+          <p className="muted">
+            {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
+            <button type="button" className="link" onClick={() => setIsRegister(!isRegister)}>{isRegister ? "Masuk" : "Daftar"}</button>
+            {" · "}<a className="link" href="mailto:halo@catatain.id">Hubungi kami</a>
+          </p>
         </div>
       </section>
     </main>
