@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, CalendarDays, Check, House, Leaf, LogOut, Mic, Percent, PiggyBank, Plus, ShoppingBag, Table, Wallet, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, Check, House, Leaf, LogOut, Menu, Mic, Percent, PiggyBank, Plus, ShoppingBag, Table, Wallet, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
@@ -13,6 +14,7 @@ import Donut from "./donut";
 
 type SpeechRecognitionInstance = {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   start: () => void;
   abort: () => void;
@@ -85,6 +87,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
   const [amountType, setAmountType] = useState<AmountType | null>(null);
   const [amountInput, setAmountInput] = useState("");
   const [closing, setClosing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
   useEffect(() => {
@@ -157,7 +160,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
   }
 
   function startVoice() {
-    // Klik saat masih merekam = berhenti.
+    // Mic seperti saklar: klik sekali = nyala, klik lagi = mati.
     if (recognitionRef.current) {
       stopVoice();
       return setNotice("Rekaman dihentikan.");
@@ -165,25 +168,32 @@ export default function Dashboard({ user, initialRecords }: Props) {
     const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
     if (!Recognition) return setNotice("Browser ini belum mendukung input suara. Kamu tetap bisa mengetik catatan.");
     const recognition = new Recognition();
-    let heard = false;
-    let failed = false;
+    let base = ""; // teks sesi sebelumnya; browser mengosongkan hasil tiap sesi baru
+    let text = "";
     recognition.lang = "id-ID";
+    recognition.continuous = true;
     recognition.interimResults = true;
     recognition.onresult = (event) => {
       const transcript = Array.from(event.results, (result) => result[0].transcript).join("").trim();
       if (!transcript) return;
-      heard = true;
-      setEntry(transcript);
-      setNotice("Suara dikenali. Periksa teksnya, lalu tekan Catat.");
+      text = `${base} ${transcript}`.trim();
+      setEntry(text);
+      setNotice("Mendengarkan… tekan mic lagi untuk berhenti.");
     };
     recognition.onerror = (event) => {
-      failed = true;
+      if (event.error === "no-speech") return; // hening saja, tetap menyala
+      stopVoice();
       setNotice(`Suara gagal (${event.error}). Coba lagi atau ketik catatanmu.`);
     };
     recognition.onend = () => {
-      recognitionRef.current = null;
-      setListening(false);
-      if (!heard && !failed) setNotice("Suara tidak terbaca. Cek mikrofon, lalu coba lagi.");
+      // Browser mematikan sendiri saat hening; sambung lagi sampai mic ditekan.
+      base = text;
+      try {
+        recognition.start();
+      } catch {
+        stopVoice();
+        setNotice("Rekaman terhenti. Tekan mic untuk mulai lagi.");
+      }
     };
     try {
       recognition.start();
@@ -191,7 +201,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
       return setNotice("Mikrofon belum siap. Tunggu sebentar, lalu coba lagi.");
     }
     recognitionRef.current = recognition;
-    setNotice("Silakan bicara…");
+    setNotice("Silakan bicara… tekan mic lagi untuk berhenti.");
     setListening(true);
   }
 
@@ -203,13 +213,19 @@ export default function Dashboard({ user, initialRecords }: Props) {
 
   return (
     <main className="app">
-      <aside className="sidebar">
-        <Link className="brand" href="/"><span className="brand-mark">C</span>Catatain</Link>
-        <nav aria-label="Navigasi utama">
-          <a className="nav-item active" href="#hari-ini"><House size={17} />Dashboard</a>
-          <a className="nav-item" href="#ringkasan"><CalendarDays size={17} />Ringkasan</a>
-          <a className="nav-item" href="#rincian"><Table size={17} />Rincian</a>
-          <a className="nav-item" href="#tutup-hari"><Check size={17} />Tutup hari</a>
+      <aside className={`sidebar${menuOpen ? " menu-open" : ""}`}>
+        <Link className="brand" href="/">
+          <Image className="brand-icon" src="/icon.png" alt="" width={36} height={36} />
+          <span className="brand-name"><span>cata</span><span>tin</span></span>
+        </Link>
+        <button className="menu-toggle" type="button" aria-label={menuOpen ? "Tutup menu" : "Buka menu"} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(!menuOpen)}>
+          {menuOpen ? <X size={21} /> : <Menu size={21} />}
+        </button>
+        <nav id="main-navigation" aria-label="Navigasi utama">
+          <a className="nav-item active" href="#hari-ini" onClick={() => setMenuOpen(false)}><House size={17} />Dashboard</a>
+          <a className="nav-item" href="#ringkasan" onClick={() => setMenuOpen(false)}><CalendarDays size={17} />Ringkasan</a>
+          <a className="nav-item" href="#rincian" onClick={() => setMenuOpen(false)}><Table size={17} />Rincian</a>
+          <a className="nav-item" href="#tutup-hari" onClick={() => setMenuOpen(false)}><Check size={17} />Tutup hari</a>
         </nav>
         <form className="sidebar-exit" action={logout}><button className="nav-item"><LogOut size={17} />Keluar</button></form>
       </aside>

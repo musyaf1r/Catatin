@@ -47,8 +47,8 @@ export default function Chart({ points, monthly }: { points: Point[]; monthly: b
       <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label="Grafik uang masuk dan belanja stok">
         <defs>
           <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#459a7d" stopOpacity="0.4" />
-            <stop offset="1" stopColor="#459a7d" stopOpacity="0" />
+            <stop offset="0" stopColor="#75e6b1" stopOpacity="0.4" />
+            <stop offset="1" stopColor="#75e6b1" stopOpacity="0" />
           </linearGradient>
         </defs>
         {[0, 0.25, 0.5, 0.75, 1].map((t) => (

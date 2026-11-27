@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const features = [
@@ -10,15 +11,18 @@ export default function LandingPage() {
   return (
     <main className="landing">
       <header>
-        <span className="brand"><span className="brand-mark">C</span>Catatain</span>
+        <span className="brand">
+          <Image className="brand-icon" src="/icon.png" alt="" width={36} height={36} />
+          <span className="brand-name"><span>cata</span><span>tin</span></span>
+        </span>
         <Link className="landing-link" href="/login">Masuk</Link>
       </header>
       <section className="landing-hero">
         <h1>Usaha yang baik dimulai dari dicatat.</h1>
-        <p>Catatain membantu usaha kecil mencatat uang masuk dan belanja stok setiap hari, tanpa laporan rumit.</p>
+        <p>Catatin membantu usaha kecil mencatat uang masuk dan belanja stok setiap hari, tanpa laporan rumit.</p>
         <Link className="landing-cta" href="/login">Mulai mencatat</Link>
       </section>
-      <section className="landing-features" aria-label="Fitur Catatain">
+      <section className="landing-features" aria-label="Fitur Catatin">
         {features.map(([title, text]) => (
           <article key={title}>
             <h2>{title}</h2>

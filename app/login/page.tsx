@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye, EyeOff } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { authenticate } from "../actions";
@@ -24,7 +25,10 @@ export default function LoginPage() {
   return (
     <main className="login">
       <section className="login-story">
-        <Link className="brand" href="/"><span className="brand-mark">C</span>Catatain</Link>
+        <Link className="brand" href="/">
+          <Image className="brand-icon" src="/icon.png" alt="" width={36} height={36} />
+          <span className="brand-name"><span>cata</span><span>tin</span></span>
+        </Link>
         <div>
           <h1>Usaha yang baik dimulai dari dicatat.</h1>
           <p>Tak perlu laporan rumit. Cukup dua angka setiap hari untuk mengenali perjalanan usahamu, sedikit demi sedikit.</p>
@@ -59,7 +63,7 @@ export default function LoginPage() {
               <label><input type="checkbox" name="remember" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Ingat saya</label>
               {!isRegister && <button type="button" className="link" onClick={() => setInfo("Fitur reset kata sandi belum tersedia.")}>Lupa kata sandi?</button>}
             </div>
-            <button type="submit" className="primary" disabled={pending}>{pending ? "Memproses…" : isRegister ? "Daftar" : "Masuk ke Catatain"}</button>
+            <button type="submit" className="primary" disabled={pending}>{pending ? "Memproses…" : isRegister ? "Daftar" : "Masuk ke Catatin"}</button>
           </form>
           <p className="notice" role="status">{message || info}</p>
           <Link className="secondary" href="/">Kembali ke beranda</Link>

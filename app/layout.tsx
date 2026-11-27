@@ -5,8 +5,9 @@ import "./globals.css";
 const ubuntu = Ubuntu({ weight: ["400", "500", "700"], subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Catatain — Catatan usaha harian",
+  title: "Catatin — Catatan usaha harian",
   description: "Dua angka penting untuk melihat kesehatan usahamu, setiap hari.",
+  icons: { icon: "/icon.png" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
