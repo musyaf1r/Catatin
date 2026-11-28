@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { auth, googleOAuthConfigured } from "@/auth";
 import { createToken, readToken } from "./crypto";
 
 const COOKIE = "catatain_session";
@@ -23,6 +24,11 @@ export async function createSession(userId: string, remember: boolean) {
 }
 
 export async function getUserId() {
+  if (googleOAuthConfigured) {
+    const session = await auth();
+    if (session?.user.id) return session.user.id;
+  }
+
   const token = (await cookies()).get(COOKIE)?.value;
   return token ? readToken(token, secret()) : null;
 }

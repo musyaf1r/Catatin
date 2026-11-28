@@ -43,9 +43,9 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
     if (!ref.current?.open) ref.current?.showModal();
   }, []);
   return (
-    <dialog ref={ref} className="dialog" onClose={onClose} aria-label={title}>
-      <button type="button" className="dialog-close" onClick={onClose} aria-label="Tutup"><X size={18} /></button>
-      <h2>{title}</h2>
+    <dialog ref={ref} className="w-[min(380px,calc(100vw-32px))] border-0 rounded-2xl bg-app-surface p-6 text-app-text shadow-[0_24px_60px_var(--app-shadow)] backdrop:bg-app-backdrop" onClose={onClose} aria-label={title}>
+      <button type="button" className="absolute top-3.5 right-3.5" onClick={onClose} aria-label="Tutup"><X size={18} /></button>
+      <h2 className="mb-3.5 pr-[30px] text-[19px] font-bold">{title}</h2>
       {children}
     </dialog>
   );
@@ -60,18 +60,18 @@ function StatCard({ icon, label, value, now, before, upIsGood = true, note, acti
   const change = now !== null && before ? ((now - before) / Math.abs(before)) * 100 : null;
   const up = (change ?? 0) >= 0;
   return (
-    <article className={`stat${active ? " active" : ""}`}>
-      <div className="stat-title">{icon}<span>{label}</span></div>
-      {onAdd && <button type="button" className="stat-add" onClick={onAdd} aria-label={`Tambah ${label.toLowerCase()} hari ini`}><Plus size={16} /></button>}
-      <div className="stat-value">
+    <article className={`relative grid gap-3.5 rounded-xl p-[18px] ${active ? "bg-app-accent text-app-accent-foreground shadow-[0_14px_28px_var(--app-accent-shadow)]" : "bg-app-surface"}`}>
+      <div className={`flex items-center gap-[9px] text-[13px] [&_svg]:text-app-accent ${active ? "[&_svg]:!text-app-accent-foreground" : ""}`}>{icon}<span>{label}</span></div>
+      {onAdd && <button type="button" className={`absolute top-3 right-3 grid size-7 place-items-center rounded-lg ${active ? "bg-app-strong-soft text-app-accent-foreground" : "bg-app-bg text-app-accent"}`} onClick={onAdd} aria-label={`Tambah ${label.toLowerCase()} hari ini`}><Plus size={16} /></button>}
+      <div className="flex flex-wrap items-baseline gap-1.5 [&_strong]:text-[17px] [&_strong]:[overflow-wrap:anywhere] [&_span]:inline-flex [&_span]:items-center [&_span]:gap-0.5 [&_span]:text-[11px]">
         <strong>{value}</strong>
         {change !== null && (
-          <span className={up === upIsGood ? "good" : "bad"}>
+          <span className={`${up === upIsGood ? "text-app-accent" : "text-app-warning"} ${active ? "!text-app-accent-foreground" : ""}`}>
             {up ? "+" : ""}{Math.round(change)}% {up ? <ArrowUp size={13} /> : <ArrowDown size={13} />}
           </span>
         )}
       </div>
-      <small>{note}</small>
+      <small className={`text-[11px] ${active ? "text-app-accent-foreground" : "text-app-muted"}`}>{note}</small>
     </article>
   );
 }
@@ -95,7 +95,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
     setToday(dateKey());
   }, []);
 
-  if (!today) return <main className="loading">Memuat catatan…</main>;
+  if (!today) return <main className="grid min-h-screen place-items-center text-app-muted">Memuat catatan…</main>;
 
   const record = records[today] ?? EMPTY_RECORD;
   const { rows, points, monthly, total, previous } = getPeriod(records, today, period);
@@ -212,110 +212,110 @@ export default function Dashboard({ user, initialRecords }: Props) {
   }
 
   return (
-    <main className="app">
-      <aside className={`sidebar${menuOpen ? " menu-open" : ""}`}>
-        <Link className="brand" href="/">
-          <Image className="brand-icon" src="/icon.png" alt="" width={36} height={36} />
-          <span className="brand-name"><span>cata</span><span>tin</span></span>
+    <main className="flex min-h-screen bg-app-strong max-[760px]:flex-col">
+      <aside className={`sticky top-0 flex h-screen basis-[232px] shrink-0 flex-col overflow-y-auto bg-app-strong pt-8 pr-5 pb-6 text-app-text max-[760px]:z-20 max-[760px]:h-auto max-[760px]:basis-auto max-[760px]:flex-row max-[760px]:flex-wrap max-[760px]:items-center max-[760px]:p-[10px_16px] max-[760px]:flex-[0_0_auto]`}>
+        <Link className="flex items-center gap-2.5 px-7 text-xl font-bold max-[760px]:p-0" href="/">
+          <Image className="size-9 rounded-lg object-cover" src="/logol.png" alt="" width={36} height={36} />
+          <span className="inline-flex"><span>cata</span><span className="text-app-accent">tin</span></span>
         </Link>
-        <button className="menu-toggle" type="button" aria-label={menuOpen ? "Tutup menu" : "Buka menu"} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(!menuOpen)}>
+        <button className="hidden max-[760px]:ml-auto max-[760px]:grid max-[760px]:size-10 max-[760px]:place-items-center max-[760px]:rounded-[9px] max-[760px]:border max-[760px]:border-app-line max-[760px]:text-app-text" type="button" aria-label={menuOpen ? "Tutup menu" : "Buka menu"} aria-expanded={menuOpen} aria-controls="main-navigation" onClick={() => setMenuOpen(!menuOpen)}>
           {menuOpen ? <X size={21} /> : <Menu size={21} />}
         </button>
-        <nav id="main-navigation" aria-label="Navigasi utama">
-          <a className="nav-item active" href="#hari-ini" onClick={() => setMenuOpen(false)}><House size={17} />Dashboard</a>
-          <a className="nav-item" href="#ringkasan" onClick={() => setMenuOpen(false)}><CalendarDays size={17} />Ringkasan</a>
-          <a className="nav-item" href="#rincian" onClick={() => setMenuOpen(false)}><Table size={17} />Rincian</a>
-          <a className="nav-item" href="#tutup-hari" onClick={() => setMenuOpen(false)}><Check size={17} />Tutup hari</a>
+        <nav className={`mt-12 grid gap-1.5 max-[760px]:order-3 max-[760px]:mt-2.5 max-[760px]:w-full ${menuOpen ? "max-[760px]:grid" : "max-[760px]:hidden"}`} id="main-navigation" aria-label="Navigasi utama">
+          <a className="active flex w-full items-center gap-3 border-l-[3px] border-transparent px-7 py-[11px] text-xs text-app-text hover:border-l-app-accent hover:bg-app-accent-soft hover:text-app-accent [&.active]:border-l-app-accent [&.active]:bg-app-accent-soft [&.active]:text-app-accent max-[760px]:whitespace-nowrap max-[760px]:border-l-0 max-[760px]:px-3.5" href="#hari-ini" onClick={() => setMenuOpen(false)}><House size={17} />Dashboard</a>
+          <a className="flex w-full items-center gap-3 border-l-[3px] border-transparent px-7 py-[11px] text-xs text-app-text hover:border-l-app-accent hover:bg-app-accent-soft hover:text-app-accent max-[760px]:whitespace-nowrap max-[760px]:border-l-0 max-[760px]:px-3.5" href="#ringkasan" onClick={() => setMenuOpen(false)}><CalendarDays size={17} />Ringkasan</a>
+          <a className="flex w-full items-center gap-3 border-l-[3px] border-transparent px-7 py-[11px] text-xs text-app-text hover:border-l-app-accent hover:bg-app-accent-soft hover:text-app-accent max-[760px]:whitespace-nowrap max-[760px]:border-l-0 max-[760px]:px-3.5" href="#rincian" onClick={() => setMenuOpen(false)}><Table size={17} />Rincian</a>
+          <a className="flex w-full items-center gap-3 border-l-[3px] border-transparent px-7 py-[11px] text-xs text-app-text hover:border-l-app-accent hover:bg-app-accent-soft hover:text-app-accent max-[760px]:whitespace-nowrap max-[760px]:border-l-0 max-[760px]:px-3.5" href="#tutup-hari" onClick={() => setMenuOpen(false)}><Check size={17} />Tutup hari</a>
         </nav>
-        <form className="sidebar-exit" action={logout}><button className="nav-item"><LogOut size={17} />Keluar</button></form>
+        <form className={`mt-auto max-[760px]:order-4 max-[760px]:m-0 max-[760px]:w-full ${menuOpen ? "max-[760px]:block" : "max-[760px]:hidden"}`} action={logout}><button className="flex w-full items-center gap-3 border-l-[3px] border-transparent px-7 py-[11px] text-xs text-app-text max-[760px]:px-3.5"><LogOut size={17} />Keluar</button></form>
       </aside>
 
-      <div className="content" id="hari-ini">
-        <header className="topbar">
-          <form className="entry" onSubmit={submitEntry}>
-            <input aria-label="Catatan pemasukan atau belanja" value={entry} onChange={(e) => { stopVoice(); setEntry(e.target.value); }} placeholder="Contoh: tadi dapet 350 ribu, belanja telur 80 ribu" />
-            <button type="button" className={`mic${listening ? " listening" : ""}`} onClick={startVoice} aria-label={listening ? "Hentikan rekaman" : "Catat dengan suara"}><Mic size={18} /></button>
-            <button type="submit" className="entry-submit" disabled={saving}>Catat</button>
+      <div className="min-w-0 flex-1 -ml-5 rounded-l-3xl bg-app-bg px-[clamp(20px,2.4vw,40px)] py-7 max-[760px]:m-0 max-[760px]:rounded-none max-[760px]:p-4" id="hari-ini">
+        <header className="sticky top-0 z-[15] flex gap-3 bg-app-bg py-2.5 max-[760px]:static max-[760px]:flex-col-reverse max-[760px]:p-0">
+          <form className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-app-surface py-[5px] pr-1.5 pl-[18px] focus-within:shadow-[0_0_0_2px_var(--app-accent)]" onSubmit={submitEntry}>
+            <input className="min-w-0 flex-1 border-0 bg-transparent py-2 text-xs outline-none" aria-label="Catatan pemasukan atau belanja" value={entry} onChange={(e) => { stopVoice(); setEntry(e.target.value); }} placeholder="Contoh: tadi dapet 350 ribu, belanja telur 80 ribu" />
+            <button type="button" className={`grid rounded-full p-1.5 text-app-muted ${listening ? "bg-app-warning text-app-accent-foreground" : ""}`} onClick={startVoice} aria-label={listening ? "Hentikan rekaman" : "Catat dengan suara"}><Mic size={18} /></button>
+            <button type="submit" className="rounded-[7px] bg-app-accent px-4 py-2 text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" disabled={saving}>Catat</button>
           </form>
-          <div className="profile">
-            <span className="avatar">{user.name[0].toUpperCase()}</span>
-            <span><small>{user.shopName}</small><strong>{user.name}</strong></span>
+          <div className="flex items-center gap-2.5 rounded-[10px] bg-app-surface py-[5px] pr-5 pl-2">
+            <span className="grid size-8 place-items-center rounded-lg bg-app-accent-soft font-bold text-app-accent">{user.name[0].toUpperCase()}</span>
+            <span className="grid"><small className="text-[11px] text-app-muted">{user.shopName}</small><strong className="text-[11px]">{user.name}</strong></span>
           </div>
         </header>
 
-        <div className="hint">
+        <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-app-muted">
           Coba:
           {["tadi dapet 350 ribu", "belanja telur 80 ribu"].map((example) => (
-            <button key={example} type="button" onClick={() => { stopVoice(); setEntry(example); }}>“{example}”</button>
+            <button className="p-0 text-[11px] text-app-accent" key={example} type="button" onClick={() => { stopVoice(); setEntry(example); }}>“{example}”</button>
           ))}
         </div>
-        <p className="notice" role="status">{notice}</p>
+        <p className="my-1.5 min-h-[18px] text-xs text-app-accent" role="status">{notice}</p>
 
-        <div className="heading" id="ringkasan">
+        <div className="mb-3 flex items-center justify-between gap-3 max-[760px]:flex-col max-[760px]:items-start" id="ringkasan">
           <div>
-            <h1>Ringkasan {periodLabel}</h1>
-            <small>{formatDate(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · Hari ke-{getStreak(records, today)} kamu mencatat</small>
+            <h1 className="text-[19px] font-bold">Ringkasan {periodLabel}</h1>
+            <small className="text-[11px] text-app-muted">{formatDate(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · Hari ke-{getStreak(records, today)} kamu mencatat</small>
           </div>
-          <div className="periods" role="group" aria-label="Pilih periode">
+          <div className="flex flex-wrap gap-1 rounded-[10px] bg-app-surface p-1" role="group" aria-label="Pilih periode">
             {PERIODS.map((p) => (
-              <button key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</button>
+              <button className={`rounded-[7px] px-3.5 py-2 text-xs ${period === p.id ? "bg-app-accent font-bold text-app-accent-foreground" : ""}`} key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</button>
             ))}
           </div>
         </div>
 
-        <section className="stats" aria-label={`Ringkasan keuangan ${periodLabel}`}>
+        <section className="grid grid-cols-4 gap-3 max-[1050px]:grid-cols-2 max-[440px]:grid-cols-1" aria-label={`Ringkasan keuangan ${periodLabel}`}>
           <StatCard active icon={<Wallet size={18} />} label="Uang masuk" value={formatRupiah(total.income)} now={total.income} before={previous?.income ?? null} note={compare(previous?.income)} onAdd={() => openAmount("income")} />
           <StatCard icon={<ShoppingBag size={18} />} label="Belanja stok" value={formatRupiah(total.spending)} now={total.spending} before={previous?.spending ?? null} upIsGood={false} note={compare(previous?.spending)} onAdd={() => openAmount("spending")} />
           <StatCard icon={<PiggyBank size={18} />} label="Bersih" value={formatRupiah(net)} now={net} before={previous ? previous.income - previous.spending : null} note="Uang masuk dikurangi belanja stok" />
           <StatCard icon={<Percent size={18} />} label="Persentase bersih" value={percentText(margin)} now={margin} before={previous ? getMargin(previous) : null} note={health.label} />
         </section>
 
-        <dl className="facts">
-          <div><dt>Rata-rata masuk per hari berjualan</dt><dd>{formatRupiah(incomeDays ? Math.round(total.income / incomeDays) : 0)}</dd></div>
-          <div><dt>Penjualan tertinggi</dt><dd>{best ? formatRupiah(best.income) : "–"}</dd>{best && <small>{formatDate(best.date, { day: "numeric", month: "long", year: "numeric" })}</small>}</div>
-          <div><dt>Hari tercatat</dt><dd>{rows.length} hari</dd></div>
-          <div><dt>Hari untung / rugi</dt><dd><span className="good">{profitDays}</span> / <span className="bad">{lossDays}</span></dd></div>
+        <dl className="mt-3 grid grid-cols-4 gap-3 max-[1050px]:grid-cols-2 max-[440px]:grid-cols-1">
+          <div className="rounded-xl bg-app-surface px-[18px] py-3.5"><dt className="text-[11px] text-app-muted">Rata-rata masuk per hari berjualan</dt><dd className="mt-1.5 text-[15px] font-bold">{formatRupiah(incomeDays ? Math.round(total.income / incomeDays) : 0)}</dd></div>
+          <div className="rounded-xl bg-app-surface px-[18px] py-3.5"><dt className="text-[11px] text-app-muted">Penjualan tertinggi</dt><dd className="mt-1.5 text-[15px] font-bold">{best ? formatRupiah(best.income) : "–"}</dd>{best && <small className="text-[11px] text-app-muted">{formatDate(best.date, { day: "numeric", month: "long", year: "numeric" })}</small>}</div>
+          <div className="rounded-xl bg-app-surface px-[18px] py-3.5"><dt className="text-[11px] text-app-muted">Hari tercatat</dt><dd className="mt-1.5 text-[15px] font-bold">{rows.length} hari</dd></div>
+          <div className="rounded-xl bg-app-surface px-[18px] py-3.5"><dt className="text-[11px] text-app-muted">Hari untung / rugi</dt><dd className="mt-1.5 text-[15px] font-bold"><span className="text-app-accent">{profitDays}</span> / <span className="text-app-warning">{lossDays}</span></dd></div>
         </dl>
 
-        <div className="columns">
-          <section className="card analytics">
-            <div className="card-head">
-              <h2>Analitik Penjualan</h2>
-              <div className="chart-key"><span><i className="key net" />Masuk</span><span><i className="key spend" />Belanja</span></div>
+        <div className="mt-3 grid grid-cols-[minmax(0,2.2fr)_minmax(300px,1fr)] items-start gap-3 max-[1050px]:grid-cols-1">
+          <section className="self-stretch rounded-xl bg-app-surface p-5">
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <h2 className="text-[19px] font-bold">Analitik Penjualan</h2>
+              <div className="flex gap-4 text-xs"><span><i className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-app-accent" />Masuk</span><span><i className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-app-warning" />Belanja</span></div>
             </div>
             <Chart key={period} points={points} monthly={monthly} />
           </section>
 
-          <section className="card">
-            <h3><Leaf size={15} /> Kesehatan Usaha · {periodLabel}</h3>
-            <span className={`pill ${health.tone}`}>{health.label}</span>
+          <section className="rounded-xl bg-app-surface p-4">
+            <h3 className="mb-3 flex items-center gap-1.5 text-sm font-bold"><Leaf size={15} /> Kesehatan Usaha · {periodLabel}</h3>
+            <span className={`mb-2 inline-block rounded-full px-2.5 py-1 text-[11px] font-bold ${health.tone === "healthy" ? "bg-app-accent-soft text-app-accent" : health.tone === "attention" ? "bg-app-attention-soft text-app-attention" : health.tone === "danger" ? "bg-app-danger-soft text-app-danger" : "bg-app-bg text-app-muted"}`}>{health.label}</span>
             <Donut income={total.income} spending={total.spending} />
-            <p className="muted">
+            <p className="text-xs leading-[1.6] text-app-muted">
               {health.tone === "neutral" ? "Belum ada catatan pada periode ini."
                 : margin === null ? "Belanja stok sudah tercatat, tetapi belum ada uang masuk."
                 : `Dari setiap Rp100 uang masuk, Rp${Math.round(100 - margin)} dipakai belanja stok.`}
             </p>
-            <p className="muted">Sehat: belanja maksimal 60%. Perlu perhatian: di atas 60% sampai 80%. Bahaya: di atas 80%.</p>
+            <p className="text-xs leading-[1.6] text-app-muted">Sehat: belanja maksimal 60%. Perlu perhatian: di atas 60% sampai 80%. Bahaya: di atas 80%.</p>
           </section>
 
-          <section className="card" id="rincian">
-            <div className="card-head"><h2>Rincian Harian</h2><small>{rows.length} catatan</small></div>
-            {rows.length === 0 ? <p className="muted">Belum ada catatan pada periode ini.</p> : (
-              <div className="table-scroll" tabIndex={0} role="region" aria-label="Tabel rincian harian">
-                <table className="detail">
-                  <thead><tr><th>Tanggal</th><th>Kotor</th><th>Belanja</th><th>Bersih</th><th>% Bersih</th><th>Kondisi</th><th>Ditutup</th></tr></thead>
+          <section className="rounded-xl bg-app-surface p-4" id="rincian">
+            <div className="mb-5 flex items-center justify-between gap-3"><h2 className="text-[19px] font-bold">Rincian Harian</h2><small className="text-[11px] text-app-muted">{rows.length} catatan</small></div>
+            {rows.length === 0 ? <p className="text-xs leading-[1.6] text-app-muted">Belum ada catatan pada periode ini.</p> : (
+              <div className="max-h-[460px] overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" tabIndex={0} role="region" aria-label="Tabel rincian harian">
+                <table className="w-full border-collapse whitespace-nowrap text-xs">
+                  <thead><tr>{["Tanggal", "Kotor", "Belanja", "Bersih", "% Bersih", "Kondisi", "Ditutup"].map((heading) => <th className="sticky top-0 border-b border-app-line bg-app-surface px-2 py-2.5 text-left font-normal text-app-muted" key={heading}>{heading}</th>)}</tr></thead>
                   <tbody>
                     {[...rows].reverse().map((row) => {
                       const state = getDailyHealth(row.income, row.spending);
                       return (
                         <tr key={row.date}>
-                          <td>{formatDate(row.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</td>
-                          <td>{formatRupiah(row.income)}</td>
-                          <td>{formatRupiah(row.spending)}</td>
-                          <td className={row.income < row.spending ? "bad" : "good"}>{formatRupiah(row.income - row.spending)}</td>
-                          <td>{percentText(getMargin(row))}</td>
-                          <td><span className={`pill ${state.tone}`}>{state.label}</span></td>
-                          <td>{row.closed ? "Ya" : "Belum"}</td>
+                          <td className="border-b border-app-line px-2 py-2.5">{formatDate(row.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</td>
+                          <td className="border-b border-app-line px-2 py-2.5">{formatRupiah(row.income)}</td>
+                          <td className="border-b border-app-line px-2 py-2.5">{formatRupiah(row.spending)}</td>
+                          <td className={`border-b border-app-line px-2 py-2.5 ${row.income < row.spending ? "text-app-warning" : "text-app-accent"}`}>{formatRupiah(row.income - row.spending)}</td>
+                          <td className="border-b border-app-line px-2 py-2.5">{percentText(getMargin(row))}</td>
+                          <td className="border-b border-app-line px-2 py-2.5"><span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-bold ${state.tone === "healthy" ? "bg-app-accent-soft text-app-accent" : state.tone === "attention" ? "bg-app-attention-soft text-app-attention" : state.tone === "danger" ? "bg-app-danger-soft text-app-danger" : "bg-app-bg text-app-muted"}`}>{state.label}</span></td>
+                          <td className="border-b border-app-line px-2 py-2.5">{row.closed ? "Ya" : "Belum"}</td>
                         </tr>
                       );
                     })}
@@ -325,43 +325,43 @@ export default function Dashboard({ user, initialRecords }: Props) {
             )}
           </section>
 
-          <section className="card" id="tutup-hari">
-            <h3><Check size={15} /> Hari Ini</h3>
-            <dl className="today">
-              <dt>Masuk</dt><dd>{formatRupiah(record.income)}</dd>
-              <dt>Belanja stok</dt><dd>{formatRupiah(record.spending)}</dd>
-              <dt>Bersih</dt><dd>{formatRupiah(record.income - record.spending)}</dd>
-              <dt>Kondisi</dt><dd>{todayHealth.label}</dd>
+          <section className="rounded-xl bg-app-surface p-4" id="tutup-hari">
+            <h3 className="mb-3 flex items-center gap-1.5 text-sm font-bold"><Check size={15} /> Hari Ini</h3>
+            <dl className="mb-0 grid grid-cols-[1fr_auto] gap-2.5 text-[13px]">
+              <dt>Masuk</dt><dd className="m-0 font-bold">{formatRupiah(record.income)}</dd>
+              <dt>Belanja stok</dt><dd className="m-0 font-bold">{formatRupiah(record.spending)}</dd>
+              <dt>Bersih</dt><dd className="m-0 font-bold">{formatRupiah(record.income - record.spending)}</dd>
+              <dt>Kondisi</dt><dd className="m-0 font-bold">{todayHealth.label}</dd>
             </dl>
             {record.closed
-              ? <p className="closed"><Check size={15} /> Hari ini sudah ditutup. Sampai besok!</p>
-              : <button type="button" className="primary" onClick={() => setClosing(true)}>Tutup hari ini</button>}
-            <button type="button" className="secondary" disabled={saving} onClick={() => { if (window.confirm("Reset catatan hari ini?")) save({ type: "reset" }, "Catatan hari ini direset."); }}>Reset hari ini</button>
+              ? <p className="mt-3 flex items-center gap-1.5 text-xs text-app-accent"><Check size={15} /> Hari ini sudah ditutup. Sampai besok!</p>
+              : <button type="button" className="mt-3 block w-full rounded-lg bg-app-accent p-2.5 text-center text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" onClick={() => setClosing(true)}>Tutup hari ini</button>}
+            <button type="button" className="mt-3 block w-full rounded-lg bg-app-bg p-2.5 text-center text-xs disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={() => { if (window.confirm("Reset catatan hari ini?")) save({ type: "reset" }, "Catatan hari ini direset."); }}>Reset hari ini</button>
           </section>
         </div>
       </div>
 
       {amountType && (
         <Modal title={`Tambah ${amountType === "income" ? "pemasukan" : "belanja stok"}`} onClose={() => setAmountType(null)}>
-          <form onSubmit={submitAmount}>
+          <form className="[&_label]:text-xs" onSubmit={submitAmount}>
             <label htmlFor="amount">Nominal (Rp)</label>
-            <input id="amount" autoFocus value={amountInput} onChange={(e) => setAmountInput(e.target.value)} placeholder="Contoh: 350 ribu" />
-            <p className="notice" role="status">{notice}</p>
-            <button type="submit" className="primary" disabled={saving}>Simpan catatan</button>
+            <input className="mt-1.5 mb-3 w-full rounded-lg border border-app-line bg-app-bg px-3 py-2.5" id="amount" autoFocus value={amountInput} onChange={(e) => setAmountInput(e.target.value)} placeholder="Contoh: 350 ribu" />
+            <p className="my-1.5 min-h-[18px] text-xs text-app-accent" role="status">{notice}</p>
+            <button type="submit" className="mt-3 block w-full rounded-lg bg-app-accent p-2.5 text-center text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" disabled={saving}>Simpan catatan</button>
           </form>
         </Modal>
       )}
 
       {closing && (
         <Modal title="Berhenti sebentar." onClose={() => setClosing(false)}>
-          <p className="muted">Hari ini kamu sudah mencatat perjalanan usahamu. Tarik napas, lihat usahamu sudah sampai di sini.</p>
-          <dl>
-            <dt>Masuk</dt><dd>{formatRupiah(record.income)}</dd>
-            <dt>Belanja stok</dt><dd>{formatRupiah(record.spending)}</dd>
-            <dt>Kondisi hari ini</dt><dd>{todayHealth.label}</dd>
+          <p className="text-xs leading-[1.6] text-app-muted">Hari ini kamu sudah mencatat perjalanan usahamu. Tarik napas, lihat usahamu sudah sampai di sini.</p>
+          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-2 text-[13px]">
+            <dt>Masuk</dt><dd className="m-0 font-bold">{formatRupiah(record.income)}</dd>
+            <dt>Belanja stok</dt><dd className="m-0 font-bold">{formatRupiah(record.spending)}</dd>
+            <dt>Kondisi hari ini</dt><dd className="m-0 font-bold">{todayHealth.label}</dd>
           </dl>
-          <button type="button" className="primary" disabled={saving} onClick={async () => { await save({ type: "close" }, "Hari ini sudah ditutup. Istirahat dulu, besok lanjut lagi."); setClosing(false); }}>Tutup hari dengan tenang</button>
-          <button type="button" className="secondary" onClick={() => setClosing(false)}>Kembali ke catatan</button>
+          <button type="button" className="mt-3 block w-full rounded-lg bg-app-accent p-2.5 text-center text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={async () => { await save({ type: "close" }, "Hari ini sudah ditutup. Istirahat dulu, besok lanjut lagi."); setClosing(false); }}>Tutup hari dengan tenang</button>
+          <button type="button" className="mt-3 block w-full rounded-lg bg-app-bg p-2.5 text-center text-xs" onClick={() => setClosing(false)}>Kembali ke catatan</button>
         </Modal>
       )}
     </main>
