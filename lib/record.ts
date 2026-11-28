@@ -25,8 +25,8 @@ export function daysBefore(key: string, days: number) {
 
 // "350.000" (titik ribuan), "1,5 juta", "80rb", "20k"
 const AMOUNT = /(\d{1,3}(?:\.\d{3})+(?!\d)|\d+(?:[.,]\d+)?)\s*(?:(juta|jt|ribu|rb|k)(?![a-z]))?/gi;
-const SPENDING = /(belanja|beli|kulak|pengeluaran|stok|modal)/;
-const INCOME = /(dapat|dapet|pemasukan|masuk|jualan|terjual|omzet)/;
+const SPENDING = /(belanja|beli|kulak|pengeluaran|stok|modal|bayar|biaya|ongkos|transport|utang|hutang)/;
+const INCOME = /(dapat|dapet|pemasukan|pendapatan|masuk|jualan|terjual|omzet|terima|menerima|jual|piutang)/;
 
 function toAmount(digits: string, unit?: string) {
   const thousands = /^\d{1,3}(\.\d{3})+$/.test(digits);

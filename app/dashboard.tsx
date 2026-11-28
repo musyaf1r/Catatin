@@ -18,7 +18,10 @@ type SpeechRecognitionInstance = {
   interimResults: boolean;
   start: () => void;
   abort: () => void;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult: ((event: {
+    resultIndex: number;
+    results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+  }) => void) | null;
   onerror: ((event: { error: string }) => void) | null;
   onend: (() => void) | null;
 };
@@ -168,16 +171,27 @@ export default function Dashboard({ user, initialRecords }: Props) {
     const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
     if (!Recognition) return setNotice("Browser ini belum mendukung input suara. Kamu tetap bisa mengetik catatan.");
     const recognition = new Recognition();
-    let base = ""; // teks sesi sebelumnya; browser mengosongkan hasil tiap sesi baru
-    let text = "";
+    let base = ""; // teks final dari sesi browser sebelumnya
+    let finalSessionText = "";
+    let interimSessionText = "";
     recognition.lang = "id-ID";
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.onresult = (event) => {
-      const transcript = Array.from(event.results, (result) => result[0].transcript).join("").trim();
+      const finals: string[] = [];
+      const interims: string[] = [];
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        const transcript = result[0].transcript.trim();
+        if (!transcript) continue;
+        (result.isFinal ? finals : interims).push(transcript);
+      }
+      if (finals.length) finalSessionText = `${finalSessionText} ${finals.join(" ")}`.trim();
+      interimSessionText = interims.join(" ").trim();
+      const transcript = [finalSessionText, interimSessionText].filter(Boolean).join(" ").trim();
       if (!transcript) return;
-      text = `${base} ${transcript}`.trim();
-      setEntry(text);
+      const fullText = `${base} ${transcript}`.trim();
+      setEntry(fullText);
       setNotice("Mendengarkan… tekan mic lagi untuk berhenti.");
     };
     recognition.onerror = (event) => {
@@ -187,7 +201,9 @@ export default function Dashboard({ user, initialRecords }: Props) {
     };
     recognition.onend = () => {
       // Browser mematikan sendiri saat hening; sambung lagi sampai mic ditekan.
-      base = text;
+      base = [base, finalSessionText, interimSessionText].filter(Boolean).join(" ").trim();
+      finalSessionText = "";
+      interimSessionText = "";
       try {
         recognition.start();
       } catch {
