@@ -33,7 +33,7 @@ declare global {
   }
 }
 
-type AmountType = "income" | "spending";
+type AmountType = "income" | "spending" | "debt";
 type Props = { user: { name: string; shopName: string }; initialRecords: Records };
 
 function formatDate(key: string, options: Intl.DateTimeFormatOptions) {
@@ -111,8 +111,8 @@ export default function Dashboard({ user, initialRecords }: Props) {
   const incomeDays = rows.filter((row) => row.income > 0).length;
   const profitDays = rows.filter((row) => row.income > row.spending).length;
   const lossDays = rows.filter((row) => row.income < row.spending).length;
-  const compare = (value: number | undefined) =>
-    value === undefined ? "Seluruh catatan" : `Periode sebelumnya ${formatRupiah(value)}`;
+  const compare = (value: number | null | undefined) =>
+    value == null ? "Seluruh catatan" : `Periode sebelumnya ${formatRupiah(value)}`;
 
   async function save(change: Change, message: string) {
     const key = dateKey();
@@ -140,7 +140,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
     stopVoice();
     const parsed = parseEntry(entry);
     if ("error" in parsed) return setNotice(parsed.error);
-    const message = `Berhasil mencatat pemasukan ${formatRupiah(parsed.income)} dan belanja stok ${formatRupiah(parsed.spending)}.`;
+    const message = `Berhasil mencatat pemasukan ${formatRupiah(parsed.income)}, belanja stok ${formatRupiah(parsed.spending)}, dan utang ${formatRupiah(parsed.debt)}.`;
     if (await save({ type: "add", ...parsed }, message)) setEntry("");
   }
 
@@ -148,8 +148,8 @@ export default function Dashboard({ user, initialRecords }: Props) {
     event.preventDefault();
     const amount = parseAmount(amountInput);
     if (!amount || !amountType) return setNotice("Masukkan nominal lebih dari nol.");
-    const change: Change = { type: "add", income: 0, spending: 0, [amountType]: amount };
-    const label = amountType === "income" ? "Pemasukan" : "Belanja stok";
+    const change: Change = { type: "add", income: 0, spending: 0, debt: 0, [amountType]: amount };
+    const label = amountType === "income" ? "Pemasukan" : amountType === "spending" ? "Belanja stok" : "Utang";
     if (await save(change, `${label} ${formatRupiah(amount)} berhasil dicatat.`)) setAmountType(null);
   }
 
@@ -279,9 +279,10 @@ export default function Dashboard({ user, initialRecords }: Props) {
           </div>
         </div>
 
-        <section className="grid grid-cols-4 gap-3 max-[1050px]:grid-cols-2 max-[440px]:grid-cols-1" aria-label={`Ringkasan keuangan ${periodLabel}`}>
+        <section className="grid grid-cols-5 gap-3 max-[1050px]:grid-cols-2 max-[440px]:grid-cols-1" aria-label={`Ringkasan keuangan ${periodLabel}`}>
           <StatCard active icon={<Wallet size={18} />} label="Uang masuk" value={formatRupiah(total.income)} now={total.income} before={previous?.income ?? null} note={compare(previous?.income)} onAdd={() => openAmount("income")} />
           <StatCard icon={<ShoppingBag size={18} />} label="Belanja stok" value={formatRupiah(total.spending)} now={total.spending} before={previous?.spending ?? null} upIsGood={false} note={compare(previous?.spending)} onAdd={() => openAmount("spending")} />
+          <StatCard icon={<Wallet size={18} />} label="Utang" value={formatRupiah(total.debt)} now={total.debt} before={previous?.debt ?? null} upIsGood={false} note={compare(previous?.debt ?? null)} onAdd={() => openAmount("debt")} />
           <StatCard icon={<PiggyBank size={18} />} label="Bersih" value={formatRupiah(net)} now={net} before={previous ? previous.income - previous.spending : null} note="Uang masuk dikurangi belanja stok" />
           <StatCard icon={<Percent size={18} />} label="Persentase bersih" value={percentText(margin)} now={margin} before={previous ? getMargin(previous) : null} note={health.label} />
         </section>
@@ -297,7 +298,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
           <section className="self-stretch rounded-xl bg-app-surface p-5">
             <div className="mb-5 flex items-center justify-between gap-3">
               <h2 className="text-[19px] font-bold">Analitik Penjualan</h2>
-              <div className="flex gap-4 text-xs"><span><i className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-app-accent" />Masuk</span><span><i className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-app-warning" />Belanja</span></div>
+              <div className="flex gap-4 text-xs"><span><i className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-app-accent" />Masuk</span><span><i className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-app-warning" />Belanja</span><span><i className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-app-attention" />Utang</span></div>
             </div>
             <Chart key={period} points={points} monthly={monthly} />
           </section>
@@ -319,7 +320,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
             {rows.length === 0 ? <p className="text-xs leading-[1.6] text-app-muted">Belum ada catatan pada periode ini.</p> : (
               <div className="max-h-[460px] overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" tabIndex={0} role="region" aria-label="Tabel rincian harian">
                 <table className="w-full border-collapse whitespace-nowrap text-xs">
-                  <thead><tr>{["Tanggal", "Kotor", "Belanja", "Bersih", "% Bersih", "Kondisi", "Ditutup"].map((heading) => <th className="sticky top-0 border-b border-app-line bg-app-surface px-2 py-2.5 text-left font-normal text-app-muted" key={heading}>{heading}</th>)}</tr></thead>
+                  <thead><tr>{["Tanggal", "Kotor", "Belanja", "Utang", "Bersih", "% Bersih", "Kondisi", "Ditutup"].map((heading) => <th className="sticky top-0 border-b border-app-line bg-app-surface px-2 py-2.5 text-left font-normal text-app-muted" key={heading}>{heading}</th>)}</tr></thead>
                   <tbody>
                     {[...rows].reverse().map((row) => {
                       const state = getDailyHealth(row.income, row.spending);
@@ -328,6 +329,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
                           <td className="border-b border-app-line px-2 py-2.5">{formatDate(row.date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</td>
                           <td className="border-b border-app-line px-2 py-2.5">{formatRupiah(row.income)}</td>
                           <td className="border-b border-app-line px-2 py-2.5">{formatRupiah(row.spending)}</td>
+                          <td className="border-b border-app-line px-2 py-2.5">{formatRupiah(row.debt)}</td>
                           <td className={`border-b border-app-line px-2 py-2.5 ${row.income < row.spending ? "text-app-warning" : "text-app-accent"}`}>{formatRupiah(row.income - row.spending)}</td>
                           <td className="border-b border-app-line px-2 py-2.5">{percentText(getMargin(row))}</td>
                           <td className="border-b border-app-line px-2 py-2.5"><span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-bold ${state.tone === "healthy" ? "bg-app-accent-soft text-app-accent" : state.tone === "attention" ? "bg-app-attention-soft text-app-attention" : state.tone === "danger" ? "bg-app-danger-soft text-app-danger" : "bg-app-bg text-app-muted"}`}>{state.label}</span></td>
@@ -346,6 +348,8 @@ export default function Dashboard({ user, initialRecords }: Props) {
             <dl className="mb-0 grid grid-cols-[1fr_auto] gap-2.5 text-[13px]">
               <dt>Masuk</dt><dd className="m-0 font-bold">{formatRupiah(record.income)}</dd>
               <dt>Belanja stok</dt><dd className="m-0 font-bold">{formatRupiah(record.spending)}</dd>
+              <dt>Utang</dt><dd className="m-0 font-bold">{formatRupiah(record.debt)}</dd>
+              <dt>Utang</dt><dd className="m-0 font-bold">{formatRupiah(record.debt)}</dd>
               <dt>Bersih</dt><dd className="m-0 font-bold">{formatRupiah(record.income - record.spending)}</dd>
               <dt>Kondisi</dt><dd className="m-0 font-bold">{todayHealth.label}</dd>
             </dl>
@@ -358,7 +362,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
       </div>
 
       {amountType && (
-        <Modal title={`Tambah ${amountType === "income" ? "pemasukan" : "belanja stok"}`} onClose={() => setAmountType(null)}>
+        <Modal title={`Tambah ${amountType === "income" ? "pemasukan" : amountType === "spending" ? "belanja stok" : "utang"}`} onClose={() => setAmountType(null)}>
           <form className="[&_label]:text-xs" onSubmit={submitAmount}>
             <label htmlFor="amount">Nominal (Rp)</label>
             <input className="mt-1.5 mb-3 w-full rounded-lg border border-app-line bg-app-bg px-3 py-2.5" id="amount" autoFocus value={amountInput} onChange={(e) => setAmountInput(e.target.value)} placeholder="Contoh: 350 ribu" />

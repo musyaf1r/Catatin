@@ -24,6 +24,7 @@ model DailyRecord {
   date     String // YYYY-MM-DD sesuai tanggal di perangkat pengguna
   income   BigInt  @default(0)
   spending BigInt  @default(0)
+  debt     BigInt  @default(0)
   closed   Boolean @default(false)
 
   @@unique([userId, date])

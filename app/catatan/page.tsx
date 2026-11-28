@@ -15,7 +15,7 @@ export default async function CatatanPage() {
   if (!user) redirect("/login");
 
   const records: Records = Object.fromEntries(
-    user.records.map((r) => [r.date, { income: Number(r.income), spending: Number(r.spending), closed: r.closed }]),
+    user.records.map((r) => [r.date, { income: Number(r.income), spending: Number(r.spending), debt: Number(r.debt), closed: r.closed }]),
   );
   return <Dashboard user={{ name: user.name, shopName: user.shopName }} initialRecords={records} />;
 }

@@ -44,13 +44,13 @@ export async function saveRecord(date: string, change: Change): Promise<DailyRec
 
   const update =
     change.type === "add"
-      ? { income: { increment: change.income }, spending: { increment: change.spending } }
+      ? { income: { increment: change.income }, spending: { increment: change.spending }, debt: { increment: change.debt } }
       : change.type === "close"
         ? { closed: true }
-        : { income: 0, spending: 0, closed: false };
+        : { income: 0, spending: 0, debt: 0, closed: false };
   const create =
     change.type === "add"
-      ? { income: change.income, spending: change.spending }
+      ? { income: change.income, spending: change.spending, debt: change.debt }
       : { closed: change.type === "close" };
 
   const saved = await db.dailyRecord.upsert({
@@ -58,5 +58,5 @@ export async function saveRecord(date: string, change: Change): Promise<DailyRec
     update,
     create: { userId, date, ...create },
   });
-  return { income: Number(saved.income), spending: Number(saved.spending), closed: saved.closed };
+  return { income: Number(saved.income), spending: Number(saved.spending), debt: Number(saved.debt), closed: saved.closed };
 }
