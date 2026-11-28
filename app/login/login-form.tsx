@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  ArrowLeft,
   ArrowRight,
+  CircleAlert,
   Boxes,
   ChartNoAxesCombined,
   CircleCheck,
@@ -15,7 +17,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { authenticate, signInWithGoogle } from "../actions";
+import { authenticate } from "../actions";
 
 const features = [
   {
@@ -79,30 +81,7 @@ function Brand() {
   );
 }
 
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 48 48" className="size-5" aria-hidden="true">
-      <path
-        fill="#FFC107"
-        d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"
-      />
-      <path
-        fill="#FF3D00"
-        d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"
-      />
-      <path
-        fill="#4CAF50"
-        d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"
-      />
-      <path
-        fill="#1976D2"
-        d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"
-      />
-    </svg>
-  );
-}
-
-export default function LoginForm({ googleEnabled }: { googleEnabled: boolean }) {
+export default function LoginForm() {
   const [message, formAction, pending] = useActionState(authenticate, "");
   const [isRegister, setIsRegister] = useState(false);
   const [values, setValues] = useState({
@@ -182,7 +161,7 @@ export default function LoginForm({ googleEnabled }: { googleEnabled: boolean })
             </div>
           </div>
 
-          <div className="mx-auto w-full max-w-[640px]">
+          <div className="mx-auto w-full max-w-[720px] lg:-translate-x-6 lg:scale-110">
             <Image
               className="h-auto w-full object-contain"
               src="/aset-login.png"
@@ -201,9 +180,20 @@ export default function LoginForm({ googleEnabled }: { googleEnabled: boolean })
 
       <section className="relative grid place-items-center px-5 py-8 sm:px-8 lg:min-h-screen lg:px-10">
         <div className="w-full max-w-[480px] rounded-[28px] border border-app-accent/40 bg-gradient-to-br from-app-accent/10 via-app-surface/80 to-app-surface/80 p-7 shadow-[0_24px_64px_var(--app-shadow)] backdrop-blur sm:p-9">
-          <Link className="mx-auto mb-5 flex w-fit flex-col items-center gap-1 text-3xl font-bold" href="/">
-            <Image className="size-14 object-contain" src="/logol.png" alt="" width={56} height={56} />
-            <span><Brand /></span>
+          <Link
+            className="mx-auto mb-5 flex w-fit flex-col items-center gap-1 text-3xl font-bold"
+            href="/"
+          >
+            <Image
+              className="size-14 object-contain"
+              src="/logol.png"
+              alt=""
+              width={56}
+              height={56}
+            />
+            <span>
+              <Brand />
+            </span>
           </Link>
 
           <h2 className="text-[28px] leading-tight font-bold">
@@ -338,39 +328,25 @@ export default function LoginForm({ googleEnabled }: { googleEnabled: boolean })
             </button>
           </form>
 
-          <div className="my-4 flex items-center gap-3 text-xs text-app-muted">
-            <span className="h-px flex-1 bg-app-line" />
-            atau
-            <span className="h-px flex-1 bg-app-line" />
-          </div>
-
-          {googleEnabled ? (
-            <form action={signInWithGoogle}>
-              <button
-                className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-app-line px-4 py-3 text-sm font-medium transition-colors hover:bg-app-bg"
-                type="submit"
-              >
-                <GoogleIcon />
-                {isRegister ? "Daftar dengan Google" : "Masuk dengan Google"}
-              </button>
-            </form>
-          ) : (
-            <button
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-app-line px-4 py-3 text-sm font-medium transition-colors hover:bg-app-bg"
-              type="button"
-              onClick={() => setInfo("Login dengan Google belum dikonfigurasi.")}
+          {message ? (
+            <div
+              className="mt-4 flex items-start gap-2.5 rounded-xl border border-app-danger/30 bg-app-danger-soft px-3.5 py-3 text-sm text-app-danger"
+              role="alert"
+              aria-live="polite"
             >
-              <GoogleIcon />
-              {isRegister ? "Daftar dengan Google" : "Masuk dengan Google"}
-            </button>
+              <CircleAlert className="mt-0.5 shrink-0" size={17} />
+              <p>{message}</p>
+            </div>
+          ) : info ? (
+            <p
+              className="mt-3 min-h-5 text-center text-xs text-app-accent"
+              role="status"
+            >
+              {info}
+            </p>
+          ) : (
+            <div className="mt-3 min-h-5" />
           )}
-
-          <p
-            className="mt-3 min-h-5 text-center text-xs text-app-accent"
-            role="status"
-          >
-            {message || info}
-          </p>
           <p className="mt-2 text-center text-sm text-app-muted">
             {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
             <button
@@ -384,6 +360,13 @@ export default function LoginForm({ googleEnabled }: { googleEnabled: boolean })
               {isRegister ? "Masuk" : "Daftar sekarang"}
             </button>
           </p>
+          <Link
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-app-line px-4 py-3 text-sm font-medium transition-colors hover:bg-app-bg"
+            href="/"
+          >
+            <ArrowLeft size={17} />
+            Kembali ke beranda
+          </Link>
         </div>
       </section>
     </main>

@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { googleOAuthConfigured, signIn, signOut } from "@/auth";
 import { hashPassword, verifyPassword } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { type Change, type DailyRecord, isValidChange } from "@/lib/record";
@@ -34,18 +33,8 @@ export async function authenticate(_previous: string, form: FormData): Promise<s
   redirect("/catatan");
 }
 
-export async function signInWithGoogle() {
-  if (!googleOAuthConfigured) {
-    throw new Error("Login Google belum dikonfigurasi. Isi AUTH_SECRET, AUTH_GOOGLE_ID, dan AUTH_GOOGLE_SECRET.");
-  }
-  await signIn("google", { redirectTo: "/catatan" });
-}
-
 export async function logout() {
   await deleteSession();
-  if (googleOAuthConfigured) {
-    await signOut({ redirectTo: "/login" });
-  }
   redirect("/login");
 }
 

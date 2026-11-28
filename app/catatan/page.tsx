@@ -17,5 +17,5 @@ export default async function CatatanPage() {
   const records: Records = Object.fromEntries(
     user.records.map((r) => [r.date, { income: Number(r.income), spending: Number(r.spending), closed: r.closed }]),
   );
-  return <Dashboard user={{ name: user.name ?? "Pengguna", shopName: user.shopName }} initialRecords={records} />;
+  return <Dashboard user={{ name: user.name, shopName: user.shopName }} initialRecords={records} />;
 }
