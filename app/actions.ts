@@ -42,6 +42,12 @@ export async function saveRecord(date: string, change: Change): Promise<DailyRec
   const userId = await getUserId();
   if (!userId || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !isValidChange(change)) return null;
 
+  const where = { userId_date: { userId, date } };
+  if (change.type === "add") {
+    const existing = await db.dailyRecord.findUnique({ where, select: { closed: true } });
+    if (existing?.closed) return null;
+  }
+
   const update =
     change.type === "add"
       ? { income: { increment: change.income }, spending: { increment: change.spending }, debt: { increment: change.debt } }
@@ -56,7 +62,7 @@ export async function saveRecord(date: string, change: Change): Promise<DailyRec
       : { closed: change.type === "close" };
 
   const saved = await db.dailyRecord.upsert({
-    where: { userId_date: { userId, date } },
+    where,
     update,
     create: { userId, date, ...create },
   });

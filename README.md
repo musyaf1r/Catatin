@@ -7,7 +7,7 @@
 ## Fitur Utama
 
 - Pendaftaran dan login akun berbasis email serta kata sandi.
-- Catatan harian untuk pemasukan, belanja stok, dan utang; tulis `bayar utang 100 ribu` untuk mengurangi total utang.
+- Catatan harian untuk pemasukan, belanja stok, dan utang; frasa seperti `bayar utang`, `melunasi` (termasuk `melunasi utang`), `menyelesaikan utang`, `menutup tagihan`, atau `menyicil utang` mengurangi total utang.
 - Input transaksi melalui formulir, input teks, atau Web Speech API.
 - Parser bahasa Indonesia untuk nominal seperti `350 ribu`, `1,5 juta`, `20k`, dan `Rp1.500.000`.
 - Ringkasan berdasarkan periode 1 hari, 1 minggu, 1 bulan, 1 tahun, atau semua waktu.

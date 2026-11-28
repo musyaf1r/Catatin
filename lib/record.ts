@@ -8,6 +8,8 @@ export type Change =
 
 export const EMPTY_RECORD: DailyRecord = { income: 0, spending: 0, debt: 0, closed: false };
 export const MAX_AMOUNT = 1_000_000_000_000;
+export const LOCKED_NOTICE =
+  "Toko sudah ditutup hari ini, jadi catatan baru tidak bisa ditambahkan. Buka kembali hari ini kalau ingin lanjut mencatat.";
 
 export function formatRupiah(value: number) {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
@@ -29,7 +31,8 @@ const AMOUNT = /(\d{1,3}(?:\.\d{3})+(?!\d)|\d+(?:[.,]\d+)?)\s*(?:(juta|jt|ribu|r
 const SPENDING = /(belanja|beli|kulak|pengeluaran|stok|modal|bayar|biaya|ongkos|transport)/;
 const INCOME = /(dapat|dapet|pemasukan|pendapatan|masuk|jualan|terjual|omzet|terima|menerima|jual|piutang)/;
 const DEBT = /(utang|hutang)/;
-const DEBT_PAYMENT = /\b(?:bayar|membayar|pelunasan|melunasi|lunas|dibayar|terbayar)\b.*\b(?:utang|hutang)\b|\b(?:utang|hutang)\b.*\b(?:dibayar|lunas|terbayar)\b/;
+const DEBT_PAYMENT = /\b(?:bayar|membayar|pembayaran|pelunasan|melunasi|melunaskan|lunas|dilunasi|dibayar|terbayar|menyelesaikan|diselesaikan|selesaikan|menyicil|mencicil|mengangsur|angsuran|menutup|tutup|ditutup)\b.*\b(?:utang|hutang|tagihan)\b|\b(?:utang|hutang|tagihan)\b.*\b(?:lunas|dilunasi|dibayar|terbayar|diselesaikan|ditutup)\b/;
+const DEBT_PAYMENT_INTENT = /\b(?:pelunasan|melunasi|melunaskan|lunas|dilunasi|menyelesaikan|diselesaikan|selesaikan|menyicil|mencicil|mengangsur|angsuran)\b/;
 
 function toAmount(digits: string, unit?: string) {
   const thousands = /^\d{1,3}(\.\d{3})+$/.test(digits);
@@ -46,7 +49,7 @@ export function parseAmount(text: string) {
 }
 
 function typeOf(text: string) {
-  if (DEBT_PAYMENT.test(text)) return "debtPayment";
+  if (DEBT_PAYMENT.test(text) || DEBT_PAYMENT_INTENT.test(text)) return "debtPayment";
   if (DEBT.test(text)) return "debt";
   const spending = SPENDING.test(text);
   if (spending === INCOME.test(text)) return null;
@@ -96,6 +99,7 @@ export function applyChange(record: DailyRecord, change: Change): DailyRecord {
   if (change.type === "reset") return EMPTY_RECORD;
   if (change.type === "close") return { ...record, closed: true };
   if (change.type === "reopen") return { ...record, closed: false };
+  if (record.closed) return record; // hari sudah ditutup: catatan baru ditolak
   return { ...record, income: record.income + change.income, spending: record.spending + change.spending, debt: record.debt + change.debt };
 }
 

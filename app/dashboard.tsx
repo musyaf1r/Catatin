@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowDown, ArrowUp, CalendarDays, Check, House, Leaf, LogOut, Menu, Mic, Percent, PiggyBank, Plus, ShoppingBag, Table, Wallet, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, Check, House, Leaf, Lock, LogOut, Menu, Mic, Percent, PiggyBank, Plus, ShoppingBag, Table, Wallet, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   type Change, dateKey, EMPTY_RECORD, formatRupiah, getDailyHealth, getMargin, getPeriod,
-  getStreak, parseAmount, parseEntry, type PeriodId, PERIODS, type Records,
+  getStreak, LOCKED_NOTICE, parseAmount, parseEntry, type PeriodId, PERIODS, type Records,
 } from "@/lib/record";
 import { logout, saveRecord } from "./actions";
 import Chart from "./chart";
@@ -101,6 +101,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
   if (!today) return <main className="grid min-h-screen place-items-center text-app-muted">Memuat catatan…</main>;
 
   const record = records[today] ?? EMPTY_RECORD;
+  const locked = record.closed; // hari ditutup: semua input dikunci sampai dibuka kembali
   const { rows, points, monthly, total, previous } = getPeriod(records, today, period);
   const periodLabel = PERIODS.find((p) => p.id === period)!.label;
   const health = getDailyHealth(total.income, total.spending, total.debt);
@@ -125,6 +126,10 @@ export default function Dashboard({ user, initialRecords }: Props) {
       }
       setToday(key);
       setRecords((current) => ({ ...current, [key]: saved }));
+      if (change.type === "add" && saved.closed) {
+        setNotice(LOCKED_NOTICE); // server menolak karena hari sudah ditutup (mis. dari tab lain)
+        return false;
+      }
       setNotice(message);
       return true;
     } catch {
@@ -138,6 +143,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
   async function submitEntry(event: React.FormEvent) {
     event.preventDefault();
     stopVoice();
+    if (locked) return setNotice(LOCKED_NOTICE);
     const parsed = parseEntry(entry);
     if ("error" in parsed) return setNotice(parsed.error);
     const debtMessage = parsed.debt < 0
@@ -149,6 +155,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
 
   async function submitAmount(event: React.FormEvent) {
     event.preventDefault();
+    if (locked) return setNotice(LOCKED_NOTICE);
     const amount = parseAmount(amountInput);
     if (!amount || !amountType) return setNotice("Masukkan nominal lebih dari nol.");
     const change: Change = { type: "add", income: 0, spending: 0, debt: 0, [amountType]: amount };
@@ -171,6 +178,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
       stopVoice();
       return setNotice("Rekaman dihentikan.");
     }
+    if (locked) return setNotice(LOCKED_NOTICE);
     const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
     if (!Recognition) return setNotice("Browser ini belum mendukung input suara. Kamu tetap bisa mengetik catatan.");
     const recognition = new Recognition();
@@ -252,9 +260,9 @@ export default function Dashboard({ user, initialRecords }: Props) {
       <div className="min-w-0 flex-1 -ml-5 rounded-l-3xl bg-app-bg px-[clamp(20px,2.4vw,40px)] py-7 max-[760px]:m-0 max-[760px]:rounded-none max-[760px]:p-4" id="hari-ini">
         <header className="sticky top-0 z-[15] flex gap-3 bg-app-bg py-2.5 max-[760px]:static max-[760px]:flex-col-reverse max-[760px]:p-0">
           <form className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-app-surface py-[5px] pr-1.5 pl-[18px] focus-within:shadow-[0_0_0_2px_var(--app-accent)]" onSubmit={submitEntry}>
-            <input className="min-w-0 flex-1 border-0 bg-transparent py-2 text-xs outline-none" aria-label="Catatan pemasukan, belanja, atau pembayaran utang" value={entry} onChange={(e) => { stopVoice(); setEntry(e.target.value); }} placeholder="Contoh: tadi dapet 350 ribu, bayar utang 100 ribu" />
-            <button type="button" className={`grid rounded-full p-1.5 text-app-muted ${listening ? "bg-app-warning text-app-accent-foreground" : ""}`} onClick={startVoice} aria-label={listening ? "Hentikan rekaman" : "Catat dengan suara"}><Mic size={18} /></button>
-            <button type="submit" className="rounded-[7px] bg-app-accent px-4 py-2 text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" disabled={saving}>Catat</button>
+            <input className="min-w-0 flex-1 border-0 bg-transparent py-2 text-xs outline-none disabled:cursor-not-allowed disabled:opacity-60" aria-label="Catatan pemasukan, belanja, atau pembayaran utang" value={entry} disabled={locked} onChange={(e) => { stopVoice(); setEntry(e.target.value); }} placeholder={locked ? "Hari ini sudah ditutup" : "Contoh: tadi dapet 350 ribu, bayar utang 100 ribu"} />
+            <button type="button" className={`grid rounded-full p-1.5 text-app-muted disabled:cursor-not-allowed disabled:opacity-50 ${listening ? "bg-app-warning text-app-accent-foreground" : ""}`} disabled={locked} onClick={startVoice} aria-label={listening ? "Hentikan rekaman" : "Catat dengan suara"}><Mic size={18} /></button>
+            <button type="submit" className="rounded-[7px] bg-app-accent px-4 py-2 text-xs font-bold text-app-accent-foreground disabled:cursor-not-allowed disabled:opacity-60" disabled={saving || locked}>Catat</button>
           </form>
           <div className="flex items-center gap-2.5 rounded-[10px] bg-app-surface py-[5px] pr-5 pl-2">
             <span className="grid size-8 place-items-center rounded-lg bg-app-accent-soft font-bold text-app-accent">{user.name[0].toUpperCase()}</span>
@@ -262,13 +270,23 @@ export default function Dashboard({ user, initialRecords }: Props) {
           </div>
         </header>
 
-        <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-app-muted">
-          Coba:
-          {["tadi dapet 350 ribu", "belanja telur 80 ribu", "bayar utang 100 ribu"].map((example) => (
-            <button className="p-0 text-[11px] text-app-accent" key={example} type="button" onClick={() => { stopVoice(); setEntry(example); }}>“{example}”</button>
-          ))}
-        </div>
+        {!locked && (
+          <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-app-muted">
+            Coba:
+            {["tadi dapet 350 ribu", "belanja telur 80 ribu", "bayar utang 100 ribu"].map((example) => (
+              <button className="p-0 text-[11px] text-app-accent" key={example} type="button" onClick={() => { stopVoice(); setEntry(example); }}>“{example}”</button>
+            ))}
+          </div>
+        )}
         <p className="my-1.5 min-h-[18px] text-xs text-app-accent" role="status">{notice}</p>
+
+        {locked && (
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-app-attention/30 bg-app-attention-soft px-3.5 py-3 text-xs text-app-attention" role="status">
+            <Lock className="shrink-0" size={16} />
+            <p className="min-w-0 flex-1">Toko sudah ditutup hari ini. Pencatatan baru dikunci sampai kamu membuka kembali hari ini.</p>
+            <button type="button" className="font-bold underline disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={() => save({ type: "reopen" }, "Hari ini dibuka kembali. Kamu bisa lanjut mencatat.")}>Buka kembali</button>
+          </div>
+        )}
 
         <div className="mb-3 flex items-center justify-between gap-3 max-[760px]:flex-col max-[760px]:items-start" id="ringkasan">
           <div>
@@ -283,9 +301,9 @@ export default function Dashboard({ user, initialRecords }: Props) {
         </div>
 
         <section className="grid grid-cols-5 gap-3 max-[1050px]:grid-cols-2 max-[440px]:grid-cols-1" aria-label={`Ringkasan keuangan ${periodLabel}`}>
-          <StatCard active icon={<Wallet size={18} />} label="Uang masuk" value={formatRupiah(total.income)} now={total.income} before={previous?.income ?? null} note={compare(previous?.income)} onAdd={() => openAmount("income")} />
-          <StatCard icon={<ShoppingBag size={18} />} label="Belanja stok" value={formatRupiah(total.spending)} now={total.spending} before={previous?.spending ?? null} upIsGood={false} note={compare(previous?.spending)} onAdd={() => openAmount("spending")} />
-          <StatCard icon={<Wallet size={18} />} label="Utang" value={formatRupiah(total.debt)} now={total.debt} before={previous?.debt ?? null} upIsGood={false} note={compare(previous?.debt ?? null)} onAdd={() => openAmount("debt")} />
+          <StatCard active icon={<Wallet size={18} />} label="Uang masuk" value={formatRupiah(total.income)} now={total.income} before={previous?.income ?? null} note={compare(previous?.income)} onAdd={locked ? undefined : () => openAmount("income")} />
+          <StatCard icon={<ShoppingBag size={18} />} label="Belanja stok" value={formatRupiah(total.spending)} now={total.spending} before={previous?.spending ?? null} upIsGood={false} note={compare(previous?.spending)} onAdd={locked ? undefined : () => openAmount("spending")} />
+          <StatCard icon={<Wallet size={18} />} label="Utang" value={formatRupiah(total.debt)} now={total.debt} before={previous?.debt ?? null} upIsGood={false} note={compare(previous?.debt ?? null)} onAdd={locked ? undefined : () => openAmount("debt")} />
           <StatCard icon={<PiggyBank size={18} />} label="Bersih" value={formatRupiah(net)} now={net} before={previous ? previous.income - previous.spending - previous.debt : null} note="Uang masuk dikurangi belanja dan utang" />
           <StatCard icon={<Percent size={18} />} label="Persentase bersih" value={percentText(margin)} now={margin} before={previous ? getMargin(previous) : null} note={health.label} />
         </section>
@@ -361,7 +379,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
                   <button type="button" className="mt-3 block w-full rounded-lg bg-app-accent p-2.5 text-center text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={() => save({ type: "reopen" }, "Hari ini dibuka kembali. Kamu bisa lanjut mencatat.")}>Buka kembali hari ini</button>
                 </>
               : <button type="button" className="mt-3 block w-full rounded-lg bg-app-accent p-2.5 text-center text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" onClick={() => setClosing(true)}>Tutup hari ini</button>}
-            <button type="button" className="mt-3 block w-full rounded-lg bg-app-bg p-2.5 text-center text-xs disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={() => { if (window.confirm("Reset catatan hari ini?")) save({ type: "reset" }, "Catatan hari ini direset."); }}>Reset hari ini</button>
+            <button type="button" className="mt-3 block w-full rounded-lg bg-app-bg p-2.5 text-center text-xs disabled:cursor-not-allowed disabled:opacity-60" disabled={saving || locked} onClick={() => { if (window.confirm("Reset catatan hari ini?")) save({ type: "reset" }, "Catatan hari ini direset."); }}>Reset hari ini</button>
           </section>
         </div>
       </div>
@@ -386,7 +404,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
             <dt>Utang</dt><dd className="m-0 font-bold">{formatRupiah(record.debt)}</dd>
             <dt>Kondisi hari ini</dt><dd className="m-0 font-bold">{todayHealth.label}</dd>
           </dl>
-          <button type="button" className="mt-3 block w-full rounded-lg bg-app-accent p-2.5 text-center text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={async () => { await save({ type: "close" }, "Hari ini sudah ditutup. Istirahat dulu, besok lanjut lagi."); setClosing(false); }}>Tutup hari dengan tenang</button>
+          <button type="button" className="mt-3 block w-full rounded-lg bg-app-accent p-2.5 text-center text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={async () => { await save({ type: "close" }, "Hari ini sudah ditutup dan pencatatan dikunci. Istirahat dulu, besok lanjut lagi."); stopVoice(); setClosing(false); }}>Tutup hari dengan tenang</button>
           <button type="button" className="mt-3 block w-full rounded-lg bg-app-bg p-2.5 text-center text-xs" onClick={() => setClosing(false)}>Kembali ke catatan</button>
         </Modal>
       )}
