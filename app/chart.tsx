@@ -84,7 +84,7 @@ export default function Chart({ points, monthly }: { points: Point[]; monthly: b
           <text className="text-xs fill-app-text font-bold" x="14" y="23">
             {formatDate(point.date, monthly ? { month: "long", year: "numeric" } : { day: "numeric", month: "long", year: "numeric" })}
           </text>
-          {([["Masuk", point.income, "income"], ["Belanja", point.spending, "spending"], ["Utang", point.debt, "debt"], ["Bersih", point.income - point.spending, ""]] as const).map(([name, value, tone], row) => (
+          {([["Masuk", point.income, "income"], ["Belanja", point.spending, "spending"], ["Utang", point.debt, "debt"], ["Bersih", point.income - point.spending - point.debt, ""]] as const).map(([name, value, tone], row) => (
             <g key={name}>
               <text className="text-xs fill-app-muted" x="14" y={47 + row * 22}>{name}</text>
               <text className={`text-xs font-bold ${tone === "income" ? "fill-app-accent" : tone === "spending" ? "fill-app-warning" : tone === "debt" ? "fill-app-attention" : "fill-app-text"}`} x="216" y={47 + row * 22} textAnchor="end">{formatRupiah(value)}</text>

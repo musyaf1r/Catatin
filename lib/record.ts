@@ -68,9 +68,10 @@ export function parseEntry(entry: string): { income: number; spending: number; d
   return totals;
 }
 
-export function getDailyHealth(income: number, spending: number) {
-  const ratio = income > 0 ? (spending / income) * 100 : spending > 0 ? Infinity : 0;
-  if (income === 0 && spending === 0) return { label: "Belum ada data", tone: "neutral", ratio };
+export function getDailyHealth(income: number, spending: number, debt = 0) {
+  const obligation = spending + debt;
+  const ratio = income > 0 ? (obligation / income) * 100 : obligation > 0 ? Infinity : 0;
+  if (income === 0 && obligation === 0) return { label: "Belum ada data", tone: "neutral", ratio };
   if (ratio <= 60) return { label: "Sehat", tone: "healthy", ratio };
   if (ratio <= 80) return { label: "Perlu perhatian", tone: "attention", ratio };
   return { label: "Bahaya", tone: "danger", ratio };
@@ -80,7 +81,7 @@ export function getDailyHealth(income: number, spending: number) {
 export function getStreak(records: Records, today: string) {
   const filled = (key: string) => {
     const r = records[key];
-    return !!r && (r.income > 0 || r.spending > 0 || r.closed);
+    return !!r && (r.income > 0 || r.spending > 0 || r.debt > 0 || r.closed);
   };
   let streak = filled(today) ? 1 : 0;
   for (let i = 1; filled(daysBefore(today, i)); i++) streak++;
@@ -122,8 +123,8 @@ export function sumRows(rows: { income: number; spending: number; debt?: number 
 }
 
 /** Persentase dari uang masuk (kotor). null kalau belum ada uang masuk. */
-export function getMargin({ income, spending }: { income: number; spending: number }) {
-  return income > 0 ? ((income - spending) / income) * 100 : null;
+export function getMargin({ income, spending, debt = 0 }: { income: number; spending: number; debt?: number }) {
+  return income > 0 ? ((income - spending - debt) / income) * 100 : null;
 }
 
 export function getPeriod(records: Records, today: string, id: PeriodId) {
