@@ -140,7 +140,10 @@ export default function Dashboard({ user, initialRecords }: Props) {
     stopVoice();
     const parsed = parseEntry(entry);
     if ("error" in parsed) return setNotice(parsed.error);
-    const message = `Berhasil mencatat pemasukan ${formatRupiah(parsed.income)}, belanja stok ${formatRupiah(parsed.spending)}, dan utang ${formatRupiah(parsed.debt)}.`;
+    const debtMessage = parsed.debt < 0
+      ? `pembayaran utang ${formatRupiah(Math.abs(parsed.debt))}; total utang berkurang`
+      : `utang ${formatRupiah(parsed.debt)}`;
+    const message = `Berhasil mencatat pemasukan ${formatRupiah(parsed.income)}, belanja stok ${formatRupiah(parsed.spending)}, dan ${debtMessage}.`;
     if (await save({ type: "add", ...parsed }, message)) setEntry("");
   }
 
@@ -249,7 +252,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
       <div className="min-w-0 flex-1 -ml-5 rounded-l-3xl bg-app-bg px-[clamp(20px,2.4vw,40px)] py-7 max-[760px]:m-0 max-[760px]:rounded-none max-[760px]:p-4" id="hari-ini">
         <header className="sticky top-0 z-[15] flex gap-3 bg-app-bg py-2.5 max-[760px]:static max-[760px]:flex-col-reverse max-[760px]:p-0">
           <form className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-app-surface py-[5px] pr-1.5 pl-[18px] focus-within:shadow-[0_0_0_2px_var(--app-accent)]" onSubmit={submitEntry}>
-            <input className="min-w-0 flex-1 border-0 bg-transparent py-2 text-xs outline-none" aria-label="Catatan pemasukan atau belanja" value={entry} onChange={(e) => { stopVoice(); setEntry(e.target.value); }} placeholder="Contoh: tadi dapet 350 ribu, belanja telur 80 ribu" />
+            <input className="min-w-0 flex-1 border-0 bg-transparent py-2 text-xs outline-none" aria-label="Catatan pemasukan, belanja, atau pembayaran utang" value={entry} onChange={(e) => { stopVoice(); setEntry(e.target.value); }} placeholder="Contoh: tadi dapet 350 ribu, bayar utang 100 ribu" />
             <button type="button" className={`grid rounded-full p-1.5 text-app-muted ${listening ? "bg-app-warning text-app-accent-foreground" : ""}`} onClick={startVoice} aria-label={listening ? "Hentikan rekaman" : "Catat dengan suara"}><Mic size={18} /></button>
             <button type="submit" className="rounded-[7px] bg-app-accent px-4 py-2 text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" disabled={saving}>Catat</button>
           </form>
@@ -261,7 +264,7 @@ export default function Dashboard({ user, initialRecords }: Props) {
 
         <div className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-app-muted">
           Coba:
-          {["tadi dapet 350 ribu", "belanja telur 80 ribu"].map((example) => (
+          {["tadi dapet 350 ribu", "belanja telur 80 ribu", "bayar utang 100 ribu"].map((example) => (
             <button className="p-0 text-[11px] text-app-accent" key={example} type="button" onClick={() => { stopVoice(); setEntry(example); }}>“{example}”</button>
           ))}
         </div>
@@ -353,7 +356,10 @@ export default function Dashboard({ user, initialRecords }: Props) {
               <dt>Kondisi</dt><dd className="m-0 font-bold">{todayHealth.label}</dd>
             </dl>
             {record.closed
-              ? <p className="mt-3 flex items-center gap-1.5 text-xs text-app-accent"><Check size={15} /> Hari ini sudah ditutup. Sampai besok!</p>
+              ? <>
+                  <p className="mt-3 flex items-center gap-1.5 text-xs text-app-accent"><Check size={15} /> Hari ini sudah ditutup.</p>
+                  <button type="button" className="mt-3 block w-full rounded-lg bg-app-accent p-2.5 text-center text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={() => save({ type: "reopen" }, "Hari ini dibuka kembali. Kamu bisa lanjut mencatat.")}>Buka kembali hari ini</button>
+                </>
               : <button type="button" className="mt-3 block w-full rounded-lg bg-app-accent p-2.5 text-center text-xs font-bold text-app-accent-foreground disabled:cursor-wait disabled:opacity-60" onClick={() => setClosing(true)}>Tutup hari ini</button>}
             <button type="button" className="mt-3 block w-full rounded-lg bg-app-bg p-2.5 text-center text-xs disabled:cursor-wait disabled:opacity-60" disabled={saving} onClick={() => { if (window.confirm("Reset catatan hari ini?")) save({ type: "reset" }, "Catatan hari ini direset."); }}>Reset hari ini</button>
           </section>

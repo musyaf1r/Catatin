@@ -3,6 +3,7 @@ export type Records = Record<string, DailyRecord>; // kunci: "YYYY-MM-DD"
 export type Change =
   | { type: "add"; income: number; spending: number; debt: number }
   | { type: "close" }
+  | { type: "reopen" }
   | { type: "reset" };
 
 export const EMPTY_RECORD: DailyRecord = { income: 0, spending: 0, debt: 0, closed: false };
@@ -28,6 +29,7 @@ const AMOUNT = /(\d{1,3}(?:\.\d{3})+(?!\d)|\d+(?:[.,]\d+)?)\s*(?:(juta|jt|ribu|r
 const SPENDING = /(belanja|beli|kulak|pengeluaran|stok|modal|bayar|biaya|ongkos|transport)/;
 const INCOME = /(dapat|dapet|pemasukan|pendapatan|masuk|jualan|terjual|omzet|terima|menerima|jual|piutang)/;
 const DEBT = /(utang|hutang)/;
+const DEBT_PAYMENT = /\b(?:bayar|membayar|pelunasan|melunasi|lunas|dibayar|terbayar)\b.*\b(?:utang|hutang)\b|\b(?:utang|hutang)\b.*\b(?:dibayar|lunas|terbayar)\b/;
 
 function toAmount(digits: string, unit?: string) {
   const thousands = /^\d{1,3}(\.\d{3})+$/.test(digits);
@@ -44,6 +46,7 @@ export function parseAmount(text: string) {
 }
 
 function typeOf(text: string) {
+  if (DEBT_PAYMENT.test(text)) return "debtPayment";
   if (DEBT.test(text)) return "debt";
   const spending = SPENDING.test(text);
   if (spending === INCOME.test(text)) return null;
@@ -61,7 +64,8 @@ export function parseEntry(entry: string): { income: number; spending: number; d
     const end = match.index + match[0].length;
     const type = typeOf(text.slice(previousEnd, end)) ?? typeOf(text);
     if (!type) return { error: "Sebutkan “pemasukan”, “belanja”, atau “utang” di dekat nominal supaya catatannya tepat." };
-    totals[type] += amount;
+    if (type === "debtPayment") totals.debt -= amount;
+    else totals[type] += amount;
     previousEnd = end;
   }
   if (!totals.income && !totals.spending && !totals.debt) return { error: "Nominal belum terbaca. Coba tulis, misalnya “350 ribu”." };
@@ -91,17 +95,20 @@ export function getStreak(records: Records, today: string) {
 export function applyChange(record: DailyRecord, change: Change): DailyRecord {
   if (change.type === "reset") return EMPTY_RECORD;
   if (change.type === "close") return { ...record, closed: true };
+  if (change.type === "reopen") return { ...record, closed: false };
   return { ...record, income: record.income + change.income, spending: record.spending + change.spending, debt: record.debt + change.debt };
 }
 
 export function isValidChange(change: Change) {
-  if (change?.type === "close" || change?.type === "reset") return true;
+  if (change?.type === "close" || change?.type === "reopen" || change?.type === "reset") return true;
   const valid = (n: number) => Number.isSafeInteger(n) && n >= 0 && n <= MAX_AMOUNT;
   return change?.type === "add"
     && valid(change.income)
     && valid(change.spending)
-    && valid(change.debt)
-    && change.income + change.spending + change.debt > 0;
+    && Number.isSafeInteger(change.debt)
+    && change.debt >= -MAX_AMOUNT
+    && change.debt <= MAX_AMOUNT
+    && (change.income > 0 || change.spending > 0 || change.debt !== 0);
 }
 
 export const PERIODS = [

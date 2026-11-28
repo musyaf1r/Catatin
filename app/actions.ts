@@ -47,6 +47,8 @@ export async function saveRecord(date: string, change: Change): Promise<DailyRec
       ? { income: { increment: change.income }, spending: { increment: change.spending }, debt: { increment: change.debt } }
       : change.type === "close"
         ? { closed: true }
+        : change.type === "reopen"
+          ? { closed: false }
         : { income: 0, spending: 0, debt: 0, closed: false };
   const create =
     change.type === "add"
