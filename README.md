@@ -4,7 +4,7 @@
 
 **Catat usaha cukup dengan bicara. Lihat sehat atau tidaknya usahamu dalam sekali pandang.**
 
-Aplikasi pencatatan keuangan harian untuk UMKM, warung, toko, dan usaha rumahan.
+Aplikasi pencatatan keuangan harian untuk kantin sekolah dan kampus, warung, toko, usaha rumahan, dan UMKM sejenis.
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -12,6 +12,8 @@ Aplikasi pencatatan keuangan harian untuk UMKM, warung, toko, dan usaha rumahan.
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
+
+🔗 **[Coba Demo](https://catatin-managent.vercel.app/)** · 📦 **[Repositori GitHub](https://github.com/musyaflr/Catatin)**
 
 ![Preview dashboard Catatin](public/dashboard-preview.png)
 
@@ -35,12 +37,14 @@ Aplikasi pencatatan keuangan harian untuk UMKM, warung, toko, dan usaha rumahan.
 - [Keamanan](#-keamanan)
 - [Deployment](#-deployment)
 - [Pemecahan Masalah](#-pemecahan-masalah)
+- [Batasan dan Rencana Pengembangan](#-batasan-dan-rencana-pengembangan)
+- [Tim Pengembang](#-tim-pengembang)
 
 ---
 
 ## 💡 Kenapa Catatin?
 
-Banyak pemilik warung dan usaha rumahan masih mencatat di buku atau hanya mengandalkan ingatan. Akibatnya, sulit tahu apakah hari ini untung, berapa utang yang tersisa, dan apakah belanja stok sudah terlalu besar.
+Banyak pengelola kantin sekolah dan kampus, pemilik warung, dan usaha rumahan masih mencatat di buku atau hanya mengandalkan ingatan. Akibatnya, sulit tahu apakah hari ini untung, berapa utang yang tersisa, dan apakah belanja stok sudah terlalu besar.
 
 Catatin dibuat supaya pencatatan **cepat, natural, dan tidak membuat pusing**:
 
@@ -81,7 +85,7 @@ Ringkasan per periode, kartu uang masuk, belanja stok, utang, dan bersih, grafik
 
 ### 🎙️ Pencatatan
 - Tiga jenis catatan: **pemasukan**, **belanja stok**, dan **utang**.
-- Tiga cara input: **formulir**, **teks**, atau **suara** (Web Speech API).
+- Empat cara input: **formulir**, **teks**, **tombol nominal cepat**, atau **suara** (Web Speech API).
 - Tombol nominal cepat untuk transaksi berulang.
 - Parser bahasa Indonesia untuk nominal seperti `350 ribu`, `1,5 juta`, `20k`, dan `Rp1.500.000`.
 - Frasa pembayaran utang otomatis **mengurangi** total utang: `bayar utang`, `melunasi` (termasuk `melunasi utang`), `menyelesaikan utang`, `menutup tagihan`, atau `menyicil utang`.
@@ -250,8 +254,8 @@ Satu pengguna hanya memiliki **satu catatan per tanggal** melalui constraint uni
 **1. Clone repository**
 
 ```bash
-git clone <URL_REPOSITORY_INI>
-cd catatin
+git clone https://github.com/musyaflr/Catatin.git
+cd Catatin
 ```
 
 **2. Instal dependency**
@@ -349,6 +353,8 @@ flowchart LR
 
 ## ☁️ Deployment
 
+Versi demo dapat diakses publik di [catatin-managent.vercel.app](https://catatin-managent.vercel.app/).
+
 1. Siapkan database PostgreSQL dan jalankan migrasi (`npx prisma migrate deploy`).
 2. Tambahkan `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, dan `SESSION_SECRET` pada platform hosting.
 3. Jalankan `npm run build`.
@@ -368,6 +374,40 @@ flowchart LR
 | Aplikasi menolak `SESSION_SECRET` | Panjangnya kurang dari 32 karakter |
 | Tombol suara tidak berfungsi | Periksa izin mikrofon dan dukungan Web Speech API di browser, karena dukungannya berbeda antar browser |
 | Prisma Client tidak ditemukan | Jalankan `npx prisma generate` |
+
+---
+
+## 🚧 Batasan dan Rencana Pengembangan
+
+### Batasan saat ini
+
+- Aplikasi belum mencatat transaksi **per item/menu** atau **per pembeli**.
+- Belum tersedia aplikasi native Android/iOS.
+- Catatin **bukan** pengganti laporan akuntansi formal, laporan pajak, atau sistem kasir (point of sale).
+
+### Rencana pengembangan lanjutan
+
+Belum termasuk dalam lingkup saat ini:
+
+- [ ] Uji coba lapangan
+- [ ] Pencatatan per item/menu dan per kategori
+- [ ] Ekspor laporan (PDF/spreadsheet)
+- [ ] Dukungan akun bersama
+- [ ] Dukungan offline dan pengalaman aplikasi progresif (PWA) pada ponsel
+
+---
+
+## 👥 Tim Pengembang
+
+Dikembangkan oleh tim **WhenYahOPUS** dari **SMK Telkom Malang, Kota Malang** (2026).
+
+| Nama | NIS | Peran |
+| --- | --- | --- |
+| Muhammad Razan | 542251352 | Ketua |
+| Rama Fawwaz Bagaskara | 542251423 | Anggota 1 |
+| Muhammad Fauzan Ramadhan | 542251307 | Anggota 2 |
+| Fadhil Ahmad Alrisqy | 542251165 | Anggota 3 |
+| Satrya Khanza Al-Faruq Kurniawan | 542251447 | Anggota 4 |
 
 ---
 
